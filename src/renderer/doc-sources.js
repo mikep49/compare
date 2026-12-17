@@ -19,6 +19,9 @@
 //   pdf.js lays over them is there to be selected and marked, out of sight.
 const DocSources = (() => {
   const LIBS = new URL('../../node_modules/', location.href).href;
+  // pdf.js as made for the newest browsers, which the Windows app has, or
+  // for older ones too, which the server version may be opened in.
+  const PDFJS = `${LIBS}pdfjs-dist/${window.compareApi.isWeb ? 'legacy/' : ''}build/`;
   // CSS pixels per PDF point: pages are shown at their printed size at 100%.
   const CSS_UNITS = 96 / 72;
   // A page of plain text is as wide as a Letter page.
@@ -58,8 +61,8 @@ const DocSources = (() => {
 
   let pdfLibrary = null;
   function loadPdf() {
-    pdfLibrary ??= import(`${LIBS}pdfjs-dist/build/pdf.min.mjs`).then((pdfjs) => {
-      pdfjs.GlobalWorkerOptions.workerSrc = `${LIBS}pdfjs-dist/build/pdf.worker.min.mjs`;
+    pdfLibrary ??= import(`${PDFJS}pdf.min.mjs`).then((pdfjs) => {
+      pdfjs.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.mjs`;
       return pdfjs;
     });
     return pdfLibrary;

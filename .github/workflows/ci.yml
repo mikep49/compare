@@ -16,3 +16,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  # The server version: the tests on Linux, then the image, which has to
+  # start and say that it's up, on both kinds of servers it's made for.
+  docker:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: docker compose up -d --build --wait --wait-timeout 60
+      - run: curl -fsS http://localhost:8090/src/renderer/ | grep -q '<title>Compare</title>'
+      - if: failure()
+        run: docker compose logs

@@ -1,6 +1,6 @@
 # Compare user guide
 
-Compare shows two versions of something side by side and marks what changed. This guide covers how to use it, then how it works inside.
+Compare shows two versions of something side by side and marks what changed. This guide covers how to use it, then how it works inside. It's written for the Windows app; [Compare on a server](docker.md) covers the version that runs in Docker and what's different there.
 
 **Using Compare**
 
@@ -231,6 +231,8 @@ Compare is an [Electron](https://www.electronjs.org/) app: a desktop app built w
 - **The file reader** (`src/parse-worker.js`) reads files in a separate background process, and colors code there too. A big workbook, PDF or source file never freezes the window while it loads. If the reader ever crashes, say on a file too big for memory, it simply starts again for the next file.
 - **The page** (`src/renderer/`) is what you see. It compares the two sides and draws the results.
 
+The [server version](docker.md) has the same page and file reader, with a small web server (`server/`) in place of the main process.
+
 ## Reading files
 
 `src/parse-file.js` turns each file into something to compare:
@@ -314,6 +316,9 @@ Settings are stored in two places in Electron's user data folder under `%APPDATA
 | `src/main.js` | Main process: window, settings, dialogs, checksums, files from Explorer |
 | `src/preload.js` | The bridge between the page and the main process |
 | `src/parse-worker.js` | Background process that reads files |
+| `server/server.js` | The server version: hands out the page, and takes in files to read or work out checksums for |
+| `server/readers.js` | The server's background threads that read files, each running `server/read-worker.js` |
+| `server/encode.js` | Puts what was read in a form that can be sent to a browser |
 | `src/parse-file.js` | Reads Word, PDF, text and spreadsheet files |
 | `src/highlight-code.js` | Colors code with highlight.js |
 | `src/code-languages.js` | Tells the language of a source file from its name |
@@ -337,8 +342,10 @@ Settings are stored in two places in Electron's user data folder under `%APPDATA
 | `src/renderer/doc-view.js` | The Document view |
 | `src/renderer/sheet-view.js` | The Sheet view |
 | `src/renderer/table-view.js` | The Table view |
+| `src/renderer/web-api.js` | Stands in for `src/preload.js` in browsers, on top of the server |
 | `src/renderer/theme.js` | Themes, including System, and the sidebar's state before the first paint |
 | `src/renderer/report.js` | HTML reports, text patch files and CSV lists of changes |
+| `Dockerfile`, `compose.yaml` | Build and run the server version |
 | `build/installer.nsh` | Adds *Send to → Compare* when installing |
 | `test/` | Tests, run with Node's built-in test runner |
 
@@ -349,15 +356,16 @@ You need [Node.js](https://nodejs.org/).
 ```
 npm install
 npm start                # run the app
+npm run serve            # run the server version, at http://localhost:8080
 npm test                 # run the tests
 npm run dist:installer   # build the installer and portable exe into dist/
 ```
 
-To publish a release, set `version` in `package.json` and `package-lock.json`, write the release notes in `docs/releases/v1.5.0.md` (named after the tag), commit, then push a matching tag:
+To publish a release, set `version` in `package.json` and `package-lock.json`, write the release notes in `docs/releases/v1.6.0.md` (named after the tag), commit, then push a matching tag:
 
 ```
-git tag v1.5.0
-git push origin v1.5.0
+git tag v1.6.0
+git push origin v1.6.0
 ```
 
-GitHub Actions runs the tests, builds the installer and the portable exe, and publishes them as a release with those notes. Without a notes file, the release lists the merged pull requests instead. The tests also run on every push to `main` and on every pull request.
+GitHub Actions publishes the image of the server version at `ghcr.io/mikep49/compare`, then runs the tests, builds the installer and the portable exe, and publishes them as a release with those notes. Without a notes file, the release lists the merged pull requests instead. The tests also run on every push to `main` and on every pull request.

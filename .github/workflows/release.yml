@@ -1,5 +1,6 @@
 # Push a tag such as v1.1.0 (matching "version" in package.json) to build the
-# installer and the portable exe and publish them as a GitHub release.
+# installer and the portable exe and publish them as a GitHub release, and the
+# server version as an image at ghcr.io/mikep49/compare.
 # The release notes come from docs/releases/<tag>.md when it exists; otherwise
 # they're GitHub's list of merged pull requests, without the authors' names.
 name: Release
@@ -12,7 +13,31 @@ permissions:
   contents: write
 
 jobs:
+  # First, so that the image is there once the release says so.
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build the image and publish it
+        run: |
+          image="ghcr.io/$GITHUB_REPOSITORY"
+          docker buildx build --push --platform linux/amd64,linux/arm64 \
+            --label "org.opencontainers.image.version=${GITHUB_REF_NAME#v}" \
+            --tag "$image:${GITHUB_REF_NAME#v}" --tag "$image:latest" .
+
   release:
+    needs: image
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,9 +45,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Check the tag matches package.json
-        shell: bash
-        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm test
       - run: npx electron-builder --win nsis portable --x64 --publish never

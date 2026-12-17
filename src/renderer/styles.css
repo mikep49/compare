@@ -3057,3 +3057,74 @@ dd.copyable span {
     animation-duration: 2.4s;
   }
 }
+
+/* Text on its way to the clipboard; see web-api.js. */
+.copy-area {
+  position: fixed;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+
+/* Phones, which only the server version is opened on: the window of the
+   Windows app doesn't get this narrow. The buttons of each side go under its
+   title, or the name of its file instead once it has one, and the document
+   tools above the navigator. While comparing, the button to go back only has
+   room for its icon; its label is still there to be read out. */
+@media (max-width: 479px) {
+  .topbar:has(#find-btn:not([hidden])) #compare-btn {
+    min-width: 0;
+  }
+
+  .topbar:has(#find-btn:not([hidden])) #compare-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .pane-head {
+    flex-wrap: wrap;
+    align-content: center;
+    height: 72px;
+    padding: 0 4px 0 10px;
+  }
+
+  .pane-head .spacer {
+    flex-basis: 100%;
+  }
+
+  .pane-head:has(.pane-name:not(:empty)) .pane-title {
+    display: none;
+  }
+
+  .pane-head .pane-name {
+    max-width: calc(100% - 38px);
+  }
+
+  .pane-head :is(.open-btn, .clear-btn) {
+    padding: 0 6px;
+  }
+
+  .pane-head .open-btn {
+    margin-left: -6px;
+  }
+
+  .pane-head .open-btn .icon {
+    display: none;
+  }
+
+  .empty-hint {
+    padding: 0 12px;
+    text-align: center;
+  }
+
+  .doc-mode .navigator {
+    left: 50%;
+  }
+
+  .doc-tools {
+    bottom: 68px;
+  }
+}

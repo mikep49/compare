@@ -44,7 +44,9 @@ function applyTheme(choice) {
 systemDark.addEventListener('change', renderTheme);
 
 document.documentElement.classList.toggle('material', window.compareApi.hasMaterial);
-document.documentElement.classList.toggle('sidebar-collapsed', loadSetting('sidebar') === 'collapsed');
+// Until it's been used, the sidebar starts out collapsed on a phone.
+const narrow = Boolean(window.compareApi.isWeb) && matchMedia('(max-width: 640px)').matches;
+document.documentElement.classList.toggle('sidebar-collapsed', (loadSetting('sidebar') ?? (narrow ? 'collapsed' : '')) === 'collapsed');
 // Pages and sheets shown as they look are light or dark paper.
 document.documentElement.dataset.paper = loadSetting('paper') === 'dark' ? 'dark' : 'light';
 applyTheme(themeChoice);

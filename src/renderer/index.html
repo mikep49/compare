@@ -4,8 +4,14 @@
     <meta charset="utf-8" />
     <!-- Word files shown as documents bring their images and fonts as data URLs. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self' data:" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Compare</title>
+    <link rel="icon" href="../icon.png" />
     <link rel="stylesheet" href="styles.css" />
+    <!-- Only does something in a browser, where there's no Windows app around
+         the page. There, app.js also puts the data-web texts and the
+         data-web-title tooltips in place of the ones here. -->
+    <script src="web-api.js"></script>
     <script src="theme.js"></script>
   </head>
   <body>
@@ -180,19 +186,19 @@
         </svg>
       </div>
       <div class="sidebar-workspaces">
-        <button class="sidebar-item" data-kind="docs" title="Documents: text, Word and PDF (Ctrl+1)">
+        <button class="sidebar-item" data-kind="docs" title="Documents: text, Word and PDF (Ctrl+1)" data-web-title="Documents: text, Word and PDF (Alt+1)">
           <svg class="icon" aria-hidden="true"><use href="#i-file" /></svg>
           <span>Documents</span>
         </button>
-        <button class="sidebar-item" data-kind="sheets" title="Spreadsheets: Excel, OpenDocument and CSV (Ctrl+2)">
+        <button class="sidebar-item" data-kind="sheets" title="Spreadsheets: Excel, OpenDocument and CSV (Ctrl+2)" data-web-title="Spreadsheets: Excel, OpenDocument and CSV (Alt+2)">
           <svg class="icon" aria-hidden="true"><use href="#i-table" /></svg>
           <span>Spreadsheets</span>
         </button>
-        <button class="sidebar-item" data-kind="code" title="Code: source code, compared as GitHub shows changes (Ctrl+3)">
+        <button class="sidebar-item" data-kind="code" title="Code: source code, compared as GitHub shows changes (Ctrl+3)" data-web-title="Code: source code, compared as GitHub shows changes (Alt+3)">
           <svg class="icon" aria-hidden="true"><use href="#i-code" /></svg>
           <span>Code</span>
         </button>
-        <button class="sidebar-item" data-kind="files" title="Files: any two files, checked by their SHA-256 checksums (Ctrl+4)">
+        <button class="sidebar-item" data-kind="files" title="Files: any two files, checked by their SHA-256 checksums (Ctrl+4)" data-web-title="Files: any two files, checked by their SHA-256 checksums (Alt+4)">
           <svg class="icon" aria-hidden="true"><use href="#i-files" /></svg>
           <span>Files</span>
         </button>
@@ -219,11 +225,11 @@
       </div>
       <section class="settings-section" aria-labelledby="appearance-title">
         <h3 id="appearance-title">Appearance</h3>
-        <p>Choose your theme. System follows Windows, light or dark.</p>
+        <p data-web="Choose your theme. System follows your device, light or dark.">Choose your theme. System follows Windows, light or dark.</p>
         <!-- The previews take the colors of the themes they show; see the
              theme colors in styles.css. -->
         <div id="theme-switch" class="theme-options" role="radiogroup" aria-label="Theme">
-          <button role="radio" data-theme="system" title="System: light or dark, as Windows is set">
+          <button role="radio" data-theme="system" title="System: light or dark, as Windows is set" data-web-title="System: light or dark, as your device is set">
             <span class="theme-preview-pair" aria-hidden="true">
               <span class="theme-preview" data-preview="light"><span></span></span>
               <span class="theme-preview" data-preview="dark"><span></span></span>
@@ -255,7 +261,7 @@
       <section class="settings-section" aria-labelledby="about-title">
         <h3 id="about-title">About Compare</h3>
         <div class="settings-version"><span>Version</span><span id="app-version">Loading…</span></div>
-        <p id="update-message" role="status" aria-live="polite">Compare checks for updates automatically.</p>
+        <p id="update-message" role="status" aria-live="polite" data-web="This Compare runs on a server, and is updated there.">Compare checks for updates automatically.</p>
         <div class="settings-actions">
           <button id="check-update-btn" class="btn">
             <svg class="icon" aria-hidden="true"><use href="#i-restart" /></svg>
