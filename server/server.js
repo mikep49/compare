@@ -17,6 +17,7 @@
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
+const { finished } = require('node:stream/promises');
 const { promisify } = require('node:util');
 const zlib = require('node:zlib');
 const { version } = require('../package.json');
@@ -69,6 +70,10 @@ const HEADERS = {
 // Code to color, which the page doesn't limit itself: more than
 // highlight-code.js colors, with room for the JSON around it.
 const MAX_CODE_SIZE = 16 * 1024 * 1024;
+
+// How long what's left of a request that was turned down is taken in for, in
+// ms.
+const DRAIN_TIME = 10 * 1000;
 
 // An error to answer a request with, with its HTTP status.
 const httpError = (status, message) => Object.assign(new Error(message), { status });
@@ -146,7 +151,8 @@ async function readBody(request, limit) {
   if (Number(request.headers['content-length']) > limit) throw tooLarge();
   const chunks = [];
   let size = 0;
-  for await (const chunk of request) {
+  // Giving up on it must not end the connection, which the answer needs.
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
     if (size > limit) throw tooLarge();
     chunks.push(chunk);
@@ -158,6 +164,13 @@ async function readBody(request, limit) {
     at += chunk.length;
   }
   return body;
+}
+
+// Takes in and drops what's left of a request. Closing the connection while
+// the browser is still sending would lose the answer along with it.
+async function drain(request) {
+  if (request.complete) return;
+  await finished(request.resume(), { signal: AbortSignal.timeout(DRAIN_TIME) }).catch(() => {});
 }
 
 // `readers` and `maxFileSize` are for the tests to set.
@@ -234,7 +247,8 @@ function createServer({ maxFileSize = 200 * 1024 * 1024, readers = createReaders
         return;
       }
       if (!error.status) console.error(error);
-      // What's left of a file that was turned down isn't waited for.
+      await drain(request);
+      // There's too much of it to wait for.
       if (!request.complete) response.setHeader('Connection', 'close');
       const message = error.status ? error.message : fileErrorMessage(error);
       await sendJson(request, response, error.status ?? 500, JSON.stringify({ ok: false, error: message }));

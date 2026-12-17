@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
+const net = require('node:net');
 const path = require('node:path');
 const JSZip = require('jszip');
 const XLSX = require('xlsx');
@@ -219,16 +220,41 @@ test('files that can not be read say why', async () => {
 test('files over the limit are turned down, by the page and by the server', async () => {
   const bytes = new Uint8Array(MAX_FILE_SIZE + 1);
   assert.match((await api.parseFile(file('large.txt', bytes))).error, /too large. This server reads files of up to 1 MB/);
-  // Without a Content-Length, so that the server has to count along.
-  const body = new ReadableStream({
-    start(controller) {
-      for (let i = 0; i < 20; i++) controller.enqueue(new Uint8Array(64 * 1024));
-      controller.close();
-    },
+  // The answer has to get across although there's a lot more to come when
+  // the server has seen enough: right away when the size is given, else once
+  // it has counted that far.
+  const given = new Uint8Array(16 * MAX_FILE_SIZE);
+  const counted = () => {
+    let left = 16;
+    return new ReadableStream({
+      pull(controller) {
+        if (left-- > 0) controller.enqueue(new Uint8Array(MAX_FILE_SIZE));
+        else controller.close();
+      },
+    });
+  };
+  for (const body of [given, counted()]) {
+    const response = await fetch(`${origin}/api/parse-file?name=a.txt`, { method: 'POST', body, duplex: 'half' });
+    assert.equal(response.status, 413);
+    assert.match((await response.json()).error, /too large/);
+  }
+});
+
+test('the answer waits for a browser that sends the whole file before it reads', async () => {
+  const size = 16 * MAX_FILE_SIZE;
+  const socket = net.connect(server.address().port, '127.0.0.1');
+  // Not reading anything yet.
+  socket.pause();
+  const send = (data) => new Promise((resolve, reject) => {
+    socket.once('error', reject);
+    socket.write(data, (error) => (error ? reject(error) : resolve()));
   });
-  const response = await fetch(`${origin}/api/parse-file?name=a.txt`, { method: 'POST', body, duplex: 'half' });
-  assert.equal(response.status, 413);
-  assert.equal((await response.json()).ok, false);
+  await send(`POST /api/parse-file?name=a.txt HTTP/1.1\r\nHost: localhost\r\nContent-Length: ${size}\r\nConnection: close\r\n\r\n`);
+  for (let sent = 0; sent < size; sent += MAX_FILE_SIZE / 4) await send(new Uint8Array(MAX_FILE_SIZE / 4));
+  let answer = '';
+  for await (const chunk of socket) answer += chunk;
+  assert.match(answer, /^HTTP\/1\.1 413 /);
+  assert.match(answer, /The file is too large/);
 });
 
 test('checksums are worked out for files over the limit too', async () => {
