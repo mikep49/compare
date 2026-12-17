@@ -1,5 +1,9 @@
 const $ = (selector) => document.querySelector(selector);
 
+// Whether the page is in a browser, with Compare on a server, rather than in
+// the Windows app; see web-api.js.
+const { isWeb = false } = window.compareApi;
+
 const compareBtn = $('#compare-btn');
 const compareLabel = $('#compare-label');
 const compareIcon = $('#compare-icon');
@@ -1761,9 +1765,14 @@ const ZOOM_KEYS = { '=': 'in', '+': 'in', NumpadAdd: 'in', '-': 'out', NumpadSub
 
 document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
-  // Ctrl+1 to Ctrl+4: the workspaces in the order of the sidebar.
-  const kind = event.ctrlKey ? Object.keys(workspaces)[Number(event.key) - 1] : undefined;
-  const zoom = event.ctrlKey && !event.altKey && ZOOM_KEYS[event.code.startsWith('Numpad') ? event.code : event.key];
+  // Ctrl+1 to Ctrl+4: the workspaces in the order of the sidebar. Browsers
+  // go to their tabs with those, so there it's Alt, by the place of the key
+  // as Alt changes what it types on a Mac.
+  let digit = event.ctrlKey ? event.key : '';
+  if (isWeb) digit = event.altKey && !event.ctrlKey ? event.code.replace('Digit', '') : '';
+  const kind = Object.keys(workspaces)[Number(digit) - 1];
+  // Browsers zoom by themselves.
+  const zoom = !isWeb && event.ctrlKey && !event.altKey && ZOOM_KEYS[event.code.startsWith('Numpad') ? event.code : event.key];
   if (zoom) {
     event.preventDefault();
     window.compareApi.zoom(zoom);
@@ -1837,7 +1846,7 @@ window.addEventListener('drop', (event) => {
   }
 });
 
-window.compareApi.onZoom((factor) => showMessage(`Zoom ${Math.round(factor * 100)}% · Ctrl+0 resets`, 'info', 1800));
+window.compareApi.onZoom?.((factor) => showMessage(`Zoom ${Math.round(factor * 100)}% · Ctrl+0 resets`, 'info', 1800));
 
 // Ctrl and the mouse wheel zoom the window a step per notch or, over
 // documents shown as they look, the documents. Wheels report how far they
@@ -1849,16 +1858,22 @@ window.addEventListener(
   'wheel',
   (event) => {
     if (!event.ctrlKey) return;
+    const overDocuments = Boolean(event.target.closest?.('.doc-view'));
+    if (isWeb) {
+      // The browser zooms the page, but not along with the documents.
+      if (!overDocuments) return;
+      event.preventDefault();
+    }
     wheelZoom += event.deltaY * (WHEEL_UNITS[event.deltaMode] ?? 1);
     if (Math.abs(wheelZoom) < WHEEL_NOTCH / 2) return;
     const step = wheelZoom < 0 ? 1 : -1;
     wheelZoom = 0;
-    if (event.target.closest?.('.doc-view')) active.zoomDocuments?.(step);
+    if (overDocuments) active.zoomDocuments?.(step);
     else window.compareApi.zoom(step > 0 ? 'in' : 'out');
   },
-  { passive: true }
+  { passive: !isWeb }
 );
-window.compareApi.onOpenPaths(openPaths);
+window.compareApi.onOpenPaths?.(openPaths);
 
 // The update button at the bottom of the sidebar, shown once a newer version
 // is out. See updater.js.
@@ -1951,10 +1966,17 @@ checkUpdateBtn.addEventListener('click', async () => {
     checkUpdateBtn.querySelector('span').textContent = 'Check for updates';
   }
 });
-window.compareApi.onUpdateState(showUpdate);
-window.compareApi.getUpdateState().then(showUpdate).catch(() => {
-  updateMessage.textContent = 'Update information is unavailable. Try checking again.';
-});
+if (isWeb) {
+  // The server is updated, not the page.
+  checkUpdateBtn.hidden = true;
+  for (const el of document.querySelectorAll('[data-web]')) el.textContent = el.dataset.web;
+  for (const el of document.querySelectorAll('[data-web-title]')) el.title = el.dataset.webTitle;
+} else {
+  window.compareApi.onUpdateState(showUpdate);
+  window.compareApi.getUpdateState().then(showUpdate).catch(() => {
+    updateMessage.textContent = 'Update information is unavailable. Try checking again.';
+  });
+}
 
 let savedWorkspace = null;
 try {
@@ -1963,4 +1985,4 @@ try {
   // No storage: start on the documents.
 }
 activate(Object.hasOwn(workspaces, savedWorkspace) ? savedWorkspace : 'docs');
-window.compareApi.takeLaunchPaths().then(openPaths);
+window.compareApi.takeLaunchPaths?.().then(openPaths);

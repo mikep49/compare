@@ -1,0 +1,20 @@
+# Runs Compare on a server: docker compose up -d
+# In a copy of the source, add --build to build it from there instead of
+# getting the ready-made image. See docs/docker.md.
+name: compare
+services:
+  compare:
+    image: ghcr.io/mikep49/compare:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      # The port to open Compare at. To only reach it from the server itself,
+      # say through a reverse proxy there, put 127.0.0.1: in front.
+      - '${COMPARE_PORT:-8090}:8080'
+    environment:
+      # The largest file to compare, in MB. Checksums have no limit.
+      MAX_FILE_MB: '${MAX_FILE_MB:-200}'
+    # Compare keeps nothing on disk and needs no rights.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']

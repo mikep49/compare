@@ -5,7 +5,7 @@
 # Compare
 
 **See what changed between two documents, spreadsheets, pieces of code or files.**<br>
-A free Windows app that shows them side by side and marks every difference.
+A free Windows app that shows them side by side and marks every difference. Also runs on your own server.
 
 [![Latest release](https://img.shields.io/github/v/release/mikep49/compare?label=download)](https://github.com/mikep49/compare/releases/latest)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
@@ -60,7 +60,7 @@ Find out if **any two files** are identical, or check a download against the MD5
 - **Ignore** case or whitespace, or show only the differences (on pages and sheets, everything else is grayed out)
 - **Light, dark and OLED-black** themes, or follow Windows, and dark pages for documents and sheets, all in **Settings**
 - **Open from Explorer**: select two files and choose *Send to → Compare*
-- **Private**: your files never leave your computer
+- **Private**: your files never leave your computer, or your own server
 
 ## Download
 
@@ -72,6 +72,16 @@ Get the latest version from the [Releases page](https://github.com/mikep49/compa
 The app isn't code-signed, so Windows SmartScreen may warn you the first time you run it. Click **More info → Run anyway**.
 
 From then on, Compare updates itself: when a new version is out, an **Update** button shows at the bottom left, and **Settings** can check for one at any time. This works for both the installer and the portable exe.
+
+### On a server, with Docker
+
+Compare also runs on a server of your own, to use from any browser:
+
+```
+docker run -d --name compare --restart unless-stopped -p 8090:8080 ghcr.io/mikep49/compare
+```
+
+Then open `http://your-server:8090`. Files are sent to your server to be read and are never saved there. It has no login, so keep it on your own network or behind one. See [Compare on a server](docs/docker.md).
 
 New to Compare? The [user guide](docs/guide.md) covers everything it can do.
 
